@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simplifi AI | Topic Simplifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c: #00f2ff; --cg: rgba(0,242,255,0.25); --s: #7c3aed; --sg: rgba(124,58,237,0.25);
+  --bg: #050a12; --card: rgba(13,20,40,0.8); --bdr: rgba(255,255,255,0.1);
+  --t: #f1f5f9; --td: #94a3b8; --r: 16px; --tr: all 0.25s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--t);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding-bottom:5rem}
+
+/* Orb background */
+.orbs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);animation:drift 14s ease-in-out infinite alternate}
+.o1{width:560px;height:560px;background:rgba(0,242,255,0.09);top:-120px;left:-120px}
+.o2{width:440px;height:440px;background:rgba(124,58,237,0.13);bottom:-100px;right:-100px;animation-delay:-7s}
+.o3{width:280px;height:280px;background:rgba(0,242,255,0.07);top:45%;left:45%;animation-delay:-3.5s}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(25px,-25px)}}
+
+.app{width:100%;max-width:800px;padding:3.5rem 1.25rem;position:relative;z-index:1}
+
+/* Header */
+header{text-align:center;margin-bottom:3rem;animation:fadeDown .6s ease both}
+.logo{font-family:'Outfit',sans-serif;font-size:2.8rem;font-weight:700;background:linear-gradient(130deg,var(--c) 30%,var(--s));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.02em}
+.tagline{color:var(--td);font-size:1rem;margin-top:.6rem;line-height:1.6}
+.free-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(0,242,255,0.1);border:1px solid rgba(0,242,255,0.25);border-radius:100px;padding:.3rem .8rem;font-size:.75rem;font-weight:600;color:var(--c);margin-top:.75rem}
+
+/* Card */
+.card{background:var(--card);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid var(--bdr);border-radius:22px;padding:2rem;box-shadow:0 24px 60px rgba(0,0,0,0.5);transition:border-color .3s}
+.card:hover{border-color:rgba(0,242,255,0.2)}
+
+.lbl{display:block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--td);margin-bottom:.6rem}
+
+textarea{width:100%;min-height:110px;background:rgba(255,255,255,0.03);border:1px solid var(--bdr);border-radius:12px;padding:1rem 1.1rem;color:var(--t);font-family:inherit;font-size:.975rem;line-height:1.65;resize:vertical;outline:none;transition:var(--tr);margin-bottom:1.5rem}
+textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px var(--cg);background:rgba(255,255,255,0.05)}
+textarea.err{border-color:#f87171;animation:shake .35s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-8px)}70%{transform:translateX(8px)}}
+
+/* Levels */
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-bottom:1.75rem}
+.lvl{background:rgba(255,255,255,0.03);border:1px solid var(--bdr);border-radius:12px;padding:.85rem .4rem;cursor:pointer;text-align:center;transition:var(--tr);user-select:none}
+.lvl:hover{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.22)}
+.lvl.on{background:linear-gradient(135deg,rgba(0,242,255,0.13),rgba(124,58,237,0.13));border-color:var(--c);transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,242,255,0.1)}
+.lvl-em{font-size:1.35rem;display:block;margin-bottom:.3rem}
+.lvl-n{font-weight:600;font-size:.83rem}
+.lvl-s{font-size:.68rem;color:var(--td);margin-top:.15rem}
+
+/* Button */
+#run-btn{width:100%;background:linear-gradient(130deg,var(--c),var(--s));color:#fff;border:none;border-radius:13px;padding:1.05rem;font-size:.975rem;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;transition:var(--tr);display:flex;align-items:center;justify-content:center;gap:.6rem;letter-spacing:.01em}
+#run-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,242,255,0.28);filter:brightness(1.08)}
+#run-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:rot 1s linear infinite;flex-shrink:0}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* Error */
+#err{display:none;margin-top:1rem;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:11px;padding:.9rem 1.1rem;font-size:.875rem;color:#fca5a5;line-height:1.5}
+#err.show{display:block}
+
+/* Result */
+#result{display:none;margin-top:1.5rem}
+#result.show{display:block;animation:fadeUp .5s ease both}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+.res-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--bdr);flex-wrap:wrap;gap:.5rem}
+.badge{background:rgba(0,242,255,0.12);color:var(--c);padding:.35rem .85rem;border-radius:100px;font-size:.78rem;font-weight:700;border:1px solid rgba(0,242,255,.22);letter-spacing:.05em}
+.topic-label{font-size:.8rem;color:var(--td);flex:1;margin:0 .75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#copy-btn{background:transparent;border:1px solid var(--bdr);color:var(--td);padding:.35rem .8rem;border-radius:8px;cursor:pointer;font-size:.78rem;transition:var(--tr);font-family:inherit}
+#copy-btn:hover{border-color:var(--c);color:var(--c)}
+
+.sec{margin-bottom:1.75rem}
+.sec-ttl{font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:700;color:var(--c);margin-bottom:.65rem;display:flex;align-items:center;gap:.35rem;text-transform:uppercase;letter-spacing:.06em;font-size:.75rem}
+.summary-txt{font-size:1rem;line-height:1.85;color:var(--t)}
+.analogy-box{background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(0,242,255,.07));border-left:3px solid var(--c);border-radius:0 11px 11px 0;padding:1rem 1.15rem;font-style:italic;color:var(--td);line-height:1.75;font-size:.93rem}
+.pts{list-style:none;display:flex;flex-direction:column;gap:.55rem}
+.pts li{padding-left:1.4rem;position:relative;line-height:1.65;font-size:.95rem}
+.pts li::before{content:"◆";position:absolute;left:0;color:var(--c);font-size:.55rem;top:.42rem}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:.65rem}
+.term{background:rgba(255,255,255,.025);border:1px solid var(--bdr);border-radius:11px;padding:.9rem 1rem;transition:var(--tr)}
+.term:hover{border-color:rgba(0,242,255,.25);background:rgba(0,242,255,.04)}
+.tn{font-weight:600;font-size:.88rem;margin-bottom:.3rem}
+.td2{font-size:.79rem;color:var(--td);line-height:1.5}
+.divider{height:1px;background:var(--bdr);margin:1.5rem 0}
+
+@media(max-width:580px){.levels{grid-template-columns:repeat(2,1fr)}.logo{font-size:2.1rem}.app{padding:2rem .9rem 4rem}.card{padding:1.4rem}.res-top{flex-direction:column;align-items:flex-start}.topic-label{margin:0}}
+</style>
+</head>
+<body>
+<div class="orbs"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+
+<div class="app">
+  <header>
+    <div class="logo">Simplifi AI</div>
+    <p class="tagline">Drop any complex topic. Get a clear, leveled breakdown powered by AI.</p>
+    <div class="free-badge">⚡ 100% Free · No Sign-up · No API Key</div>
+  </header>
+
+  <div class="card">
+    <label class="lbl" for="topic-input">Topic or Text</label>
+    <textarea id="topic-input" placeholder="e.g. Quantum entanglement, how vaccines work, blockchain, neural networks, the stock market crash…"></textarea>
+
+    <label class="lbl">Explanation Level</label>
+    <div class="levels">
+      <div class="lvl on" data-level="eli5"><span class="lvl-em">🧒</span><div class="lvl-n">ELI5</div><div class="lvl-s">Like I'm 5</div></div>
+      <div class="lvl" data-level="beginner"><span class="lvl-em">📖</span><div class="lvl-n">Beginner</div><div class="lvl-s">No background</div></div>
+      <div class="lvl" data-level="intermediate"><span class="lvl-em">🔬</span><div class="lvl-n">Intermediate</div><div class="lvl-s">Some knowledge</div></div>
+      <div class="lvl" data-level="expert"><span class="lvl-em">🎓</span><div class="lvl-n">Expert</div><div class="lvl-s">Technical depth</div></div>
+    </div>
+
+    <button id="run-btn" onclick="runSimplify()">
+      <span id="btn-icon">✦</span><span id="btn-txt">Simplify this Topic</span>
+    </button>
+    <div id="err"></div>
+  </div>
+
+  <div id="result" class="card">
+    <div class="res-top">
+      <span class="badge" id="res-badge">ELI5</span>
+      <span class="topic-label" id="res-topic"></span>
+      <button id="copy-btn" onclick="copyAll()">⎘ Copy</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl">📝 Plain English Summary</div>
+      <div id="out-summary" class="summary-txt"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="sec">
+      <div class="sec-ttl">💡 Think Of It Like This</div>
+      <div id="out-analogy" class="analogy-box"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="sec">
+      <div class="sec-ttl">✅ Key Points</div>
+      <ul id="out-points" class="pts"></ul>
+    </div>
+    <div class="divider"></div>
+    <div class="sec" style="margin-bottom:0">
+      <div class="sec-ttl">📚 Key Terms</div>
+      <div id="out-terms" class="terms"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedLevel = 'eli5';
+
+const LEVEL_LABELS = { eli5:'ELI5', beginner:'Beginner', intermediate:'Intermediate', expert:'Expert' };
+const LEVEL_INSTRUCTIONS = {
+  eli5: 'Explain like the person is 5 years old. Use extremely simple words, very short sentences, and fun everyday analogies a child would understand. No jargon at all.',
+  beginner: 'Explain for someone with no background knowledge. Be clear and friendly, avoid jargon, and use simple analogies.',
+  intermediate: 'Explain for someone who understands the basics. You can use some technical terms but explain them. Include nuance.',
+  expert: 'Explain for someone with domain expertise. Use correct terminology, include depth, nuance, and edge cases. No hand-holding.'
+};
+
+// Level selection
+document.querySelectorAll('.lvl').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.lvl').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    selectedLevel = btn.dataset.level;
+  });
+});
+
+// Ctrl+Enter submits
+document.getElementById('topic-input').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSimplify();
+});
+
+async function runSimplify() {
+  const topic = document.getElementById('topic-input').value.trim();
+  const errEl = document.getElementById('err');
+  errEl.classList.remove('show');
+
+  if (!topic) {
+    const ta = document.getElementById('topic-input');
+    ta.classList.add('err');
+    ta.style.borderColor = '#f87171';
+    setTimeout(() => { ta.classList.remove('err'); ta.style.borderColor = ''; }, 600);
+    return;
+  }
+
+  // Set loading
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  document.getElementById('btn-icon').innerHTML = '<span class="spin"></span>';
+  document.getElementById('btn-txt').textContent = 'Thinking…';
+  document.getElementById('result').classList.remove('show');
+
+  const prompt = `You are a topic simplifier AI. The user wants a "${LEVEL_LABELS[selectedLevel]}" level explanation.
+
+Level instruction: ${LEVEL_INSTRUCTIONS[selectedLevel]}
+
+Topic or text to explain: "${topic}"
+
+Respond ONLY with a valid JSON object, no markdown, no extra text, no code fences:
+{
+  "summary": "2-3 sentence plain English summary at the chosen level",
+  "analogy": "One concrete real-world analogy that makes the concept click",
+  "keyPoints": ["point 1", "point 2", "point 3", "point 4"],
+  "terms": [
+    { "name": "Term 1", "definition": "Short definition at this level" },
+    { "name": "Term 2", "definition": "Short definition at this level" },
+    { "name": "Term 3", "definition": "Short definition at this level" }
+  ]
+}`;
+
+  try {
+    const resp = await fetch('https://text.pollinations.ai/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: prompt }],
+        model: 'openai',
+        jsonMode: true,
+        seed: Math.floor(Math.random() * 10000)
+      })
+    });
+
+    if (!resp.ok) throw new Error(`Service error (${resp.status}). Please try again.`);
+
+    let raw = await resp.text();
+
+    // Aggressively clean response
+    raw = raw
+      .replace(/```json\s*/gi, '')
+      .replace(/```/g, '')
+      .replace(/[\u0000-\u001F\u007F]/g, c => {
+        // Allow valid JSON whitespace
+        if (c === '\n' || c === '\r' || c === '\t') return ' ';
+        return '';
+      })
+      .trim();
+
+    // Extract the JSON object
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error('Unexpected response format. Please try again.');
+
+    let jsonStr = raw.slice(start, end + 1);
+
+    // Fix trailing commas before } or ]
+    jsonStr = jsonStr.replace(/,\s*([}\]])/g, '$1');
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (parseErr) {
+      // Fallback: try to extract fields manually
+      parsed = extractFallback(jsonStr);
+      if (!parsed) throw new Error('Could not parse the AI response. Please try again.');
+    }
+
+    renderResult(parsed, topic);
+  } catch (e) {
+    errEl.textContent = '⚠️ ' + (e.message || 'Something went wrong. Please try again.');
+    errEl.classList.add('show');
+  }
+
+  btn.disabled = false;
+  document.getElementById('btn-icon').textContent = '✦';
+  document.getElementById('btn-txt').textContent = 'Simplify this Topic';
+}
+
+function extractFallback(str) {
+  try {
+    const sumMatch = str.match(/"summary"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    const anaMatch = str.match(/"analogy"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    const ptsBlock = str.match(/"keyPoints"\s*:\s*\[([\s\S]*?)\]/);
+    const termsBlock = str.match(/"terms"\s*:\s*\[([\s\S]*?)\]/);
+    if (!sumMatch) return null;
+    const keyPoints = ptsBlock
+      ? [...ptsBlock[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1])
+      : [];
+    const termPairs = termsBlock
+      ? [...termsBlock[1].matchAll(/"name"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"definition"\s*:\s*"((?:[^"\\]|\\.)*)"/g)]
+          .map(m => ({ name: m[1], definition: m[2] }))
+      : [];
+    return {
+      summary: sumMatch ? sumMatch[1] : '',
+      analogy: anaMatch ? anaMatch[1] : '',
+      keyPoints,
+      terms: termPairs
+    };
+  } catch(e) { return null; }
+}
+
+function renderResult(data, topic) {
+  document.getElementById('res-badge').textContent = LEVEL_LABELS[selectedLevel];
+  document.getElementById('res-topic').textContent = topic.length > 55 ? topic.slice(0, 52) + '…' : topic;
+  document.getElementById('out-summary').textContent = data.summary || '';
+  document.getElementById('out-analogy').textContent = data.analogy || '';
+
+  const ul = document.getElementById('out-points');
+  ul.innerHTML = '';
+  (data.keyPoints || []).forEach(p => {
+    const li = document.createElement('li');
+    li.textContent = p;
+    ul.appendChild(li);
+  });
+
+  const tg = document.getElementById('out-terms');
+  tg.innerHTML = '';
+  (data.terms || []).forEach(t => {
+    tg.innerHTML += `<div class="term"><div class="tn">${t.name}</div><div class="td2">${t.definition}</div></div>`;
+  });
+
+  const res = document.getElementById('result');
+  res.classList.add('show');
+  setTimeout(() => res.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+}
+
+function copyAll() {
+  const summary = document.getElementById('out-summary').textContent;
+  const analogy = document.getElementById('out-analogy').textContent;
+  const pts = [...document.querySelectorAll('#out-points li')].map(l => '• ' + l.textContent).join('\n');
+  const terms = [...document.querySelectorAll('#out-terms .term')].map(t =>
+    t.querySelector('.tn').textContent + ': ' + t.querySelector('.td2').textContent
+  ).join('\n');
+  const full = `[${LEVEL_LABELS[selectedLevel]}] ${document.getElementById('res-topic').textContent}\n\nSummary:\n${summary}\n\nAnalogy:\n${analogy}\n\nKey Points:\n${pts}\n\nTerms:\n${terms}`;
+  navigator.clipboard.writeText(full).then(() => {
+    const b = document.getElementById('copy-btn');
+    b.textContent = '✓ Copied!';
+    setTimeout(() => b.textContent = '⎘ Copy', 2000);
+  });
+}
+</script>
+</body>
+</html>
